@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aelfie — recent work</title>
+<meta name="description" content="Recent work by aelfie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #03050f; --paper: #fff; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--paper); color: var(--ink); }
+  /* green pointer, matching the macOS custom pointer colours */
+  html, body, button, a, video { cursor: url("assets/cursor.svg") 2 2, auto !important; }
+  body { font-family: "Iowan Old Style", "Palatino", Georgia, serif; min-height: 100vh; overflow-x: hidden; }
+
+  header { position: relative; z-index: 2; padding: 3.6vw 4vw 0; }
+  h1 { line-height: 0; }
+  .hello-btn { display: block; background: none; border: 0; padding: 6px; margin: -6px; }
+  .hello-btn:focus-visible { outline: 1px dashed var(--ink); }
+  .hello {
+    position: fixed; left: 50%; top: 46%; z-index: 99999; width: 96vw; text-align: center; pointer-events: none;
+    font: 400 clamp(14px, 1.6vw, 26px)/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0000ee; opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.96);
+    transition: opacity .2s, transform .3s cubic-bezier(.2,1.3,.4,1), visibility 0s .2s;
+  }
+  header:has(.hello-btn:hover, .hello-btn:focus-visible) .hello, .hello.pinned, .hello:hover { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition-delay: 0s; }
+  .hello a { color: #0000ee; pointer-events: auto; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+  .title { height: clamp(20px, 2.5vw, 40px); width: auto; fill: var(--ink); }
+
+  /* bars placed after the mockup */
+  .stage { position: absolute; inset: 0; height: 100vh; min-height: 480px; }
+  .num { position: absolute; top: 69%; display: flex; gap: 1.9vw; padding: 1vw; margin: -1vw; background: none; border: 0; cursor: pointer; z-index: 2; }
+  .num i { display: block; width: 2vw; height: 8.9vw; background: var(--ink); transition: background-color .25s; }
+  .n1 { left: 24.5%; }
+  .n2 { left: 40.2%; }
+  .n3 { left: 65.7%; }
+  .num:focus-visible { outline: none; }
+
+  /* rollover words */
+  .word {
+    position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible;
+    font-family: "Pinyon Script", "Snell Roundhand", cursive; opacity: 0; transform: scale(.97);
+    transition: opacity .3s, transform .5s cubic-bezier(.2,1,.3,1); z-index: 1;
+  }
+  .word.kept { opacity: 1; transform: none; }
+  .w-web { fill: #7a0e9a; }
+  .w-print { fill: #bdf8fb; }
+  .w-textile { fill: #f2f78f; }
+  .stage:has(.n1:hover, .n1:focus-visible) .w-web,
+  .stage:has(.n2:hover, .n2:focus-visible) .w-print,
+  .stage:has(.n3:hover, .n3:focus-visible) .w-textile { opacity: 1; transform: none; }
+  /* the hovered bar takes its colour */
+  .n1:hover i, .n1:focus-visible i { background: #a55858; }
+  .n2:hover i, .n2:focus-visible i { background: #10089a; }
+  .n3:hover i, .n3:focus-visible i { background: #f79f00; }
+
+  /* project popup window: thin border in the colour of its word */
+  #ddg { --c: #7a0e9a; } #impromptus { --c: #bdf8fb; } #mesh { --c: #f2f78f; }
+  .project {
+    position: fixed; z-index: 20; left: 0; top: 0;
+    width: min(56vw, 860px); height: min(54vh, 600px); min-width: 260px; min-height: 180px;
+    background: var(--paper); overflow: hidden; display: none; resize: both;
+    border: 2px solid var(--c); box-shadow: 0 24px 70px rgba(0,0,0,.18);
+  }
+  .project.dragging { user-select: none; box-shadow: 0 34px 90px rgba(0,0,0,.24); }
+  .project img { -webkit-user-drag: none; }
+  .project .gallery img { cursor: zoom-in; }
+  /* full-size image view */
+  .zoom { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,.94); }
+  .zoom.open { display: flex; animation: fade .2s ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  .zoom img { max-width: 94vw; max-height: 92vh; object-fit: contain; border: 2px solid var(--c, var(--ink)); box-shadow: 0 30px 90px rgba(0,0,0,.25); animation: pop .3s cubic-bezier(.2,1.3,.4,1); }
+  .project.open { display: block; animation: pop .3s cubic-bezier(.2,1.3,.4,1); }
+  .project.top { box-shadow: 0 28px 80px rgba(0,0,0,.24); }
+  @keyframes pop { from { opacity: 0; transform: scale(.96); } }
+  .project .inner { height: 100%; overflow-y: auto; padding: 44px 40px 50px; }
+  .project:focus { outline: none; }
+  /* close: an X built from the same solid bars as the numerals */
+  .close { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; padding: 0; background: none; border: 0; z-index: 3; }
+  .close::before, .close::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 40px; background: var(--c); translate: -50% -50%; transition: scale .2s; }
+  .close::before { rotate: 45deg; } .close::after { rotate: -45deg; }
+  .close:hover::before, .close:hover::after, .close:focus-visible::before, .close:focus-visible::after { scale: 1.15; }
+  .close:focus-visible { outline: none; }
+  /* keep the word and bar lit behind the open window */
+  body[data-open="ddg"] .w-web, body[data-open="impromptus"] .w-print, body[data-open="mesh"] .w-textile { opacity: 1; transform: none; }
+  body[data-open="ddg"] .n1 i { background: #a55858; }
+  body[data-open="impromptus"] .n2 i { background: #10089a; }
+  body[data-open="mesh"] .n3 i { background: #f79f00; }
+  .project h2 { font-weight: 400; font-style: italic; font-size: clamp(30px, 3.2vw, 48px); line-height: 1; }
+  .project .kind { margin-top: 14px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; }
+  .project p { margin-top: 18px; max-width: 560px; font-size: 17px; line-height: 1.5; }
+  .project a.ext { color: var(--ink); }
+  .gallery { margin-top: 30px; display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+  .gallery > * { width: 100%; display: block; background: #f2f2f2; }
+  .gallery .wide { grid-column: 1 / -1; }
+  .gallery .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; background: none; }
+  .gallery .trio img { width: 100%; display: block; }
+  .gallery .dark { background: var(--ink); }
+
+  @media (max-width: 760px) {
+    .gallery { grid-template-columns: 1fr; }
+    .project { width: 92vw; height: 86vh; }
+    .project .inner { padding: 36px 20px 40px; }
+    .num { gap: 3vw; }
+    .num i { width: 3.4vw; height: 16vw; }
+    .n1 { left: 18%; } .n2 { left: 42%; } .n3 { left: 68%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  /* simple password screen (casual, not real security) */
+  .gate { position: fixed; inset: 0; z-index: 200000; background: var(--paper); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 34px; }
+  .locked .gate { display: flex; }
+  .locked .stage, .locked header { visibility: hidden; }
+  .gate .title { height: clamp(22px, 3vw, 40px); }
+  .gate form { display: flex; gap: 10px; }
+  .gate input, .gate button { font: 400 17px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0000ee; background: #fff; border: 1.5px solid #0000ee; padding: 8px 12px; border-radius: 0; }
+  .gate input { width: 200px; outline: none; }
+  .gate input:focus { box-shadow: 0 0 0 3px rgba(0,0,238,.12); }
+  .gate button:hover { background: #0000ee; color: #fff; }
+  .gate .err { font: 400 15px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0000ee; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<script>if (localStorage.getItem('rw-ok') !== '1') document.documentElement.classList.add('locked');</script>
+<div class="gate">
+  <svg class="title" viewBox="0 0 68 7" role="img" aria-hidden="true"><g shape-rendering="crispEdges"><rect x="0" y="2" width="1.02" height="1.02"/><rect x="1" y="2" width="1.02" height="1.02"/><rect x="2" y="2" width="1.02" height="1.02"/><rect x="3" y="2" width="1.02" height="1.02"/><rect x="0" y="3" width="1.02" height="1.02"/><rect x="1" y="3" width="1.02" height="1.02"/><rect x="4" y="3" width="1.02" height="1.02"/><rect x="0" y="4" width="1.02" height="1.02"/><rect x="0" y="5" width="1.02" height="1.02"/><rect x="0" y="6" width="1.02" height="1.02"/><rect x="7" y="2" width="1.02" height="1.02"/><rect x="8" y="2" width="1.02" height="1.02"/><rect x="9" y="2" width="1.02" height="1.02"/><rect x="6" y="3" width="1.02" height="1.02"/><rect x="10" y="3" width="1.02" height="1.02"/><rect x="6" y="4" width="1.02" height="1.02"/><rect x="7" y="4" width="1.02" height="1.02"/><rect x="8" y="4" width="1.02" height="1.02"/><rect x="9" y="4" width="1.02" height="1.02"/><rect x="10" y="4" width="1.02" height="1.02"/><rect x="6" y="5" width="1.02" height="1.02"/><rect x="7" y="6" width="1.02" height="1.02"/><rect x="8" y="6" width="1.02" height="1.02"/><rect x="9" y="6" width="1.02" height="1.02"/><rect x="10" y="6" width="1.02" height="1.02"/><rect x="13" y="2" width="1.02" height="1.02"/><rect x="14" y="2" width="1.02" height="1.02"/><rect x="15" y="2" width="1.02" height="1.02"/><rect x="16" y="2" width="1.02" height="1.02"/><rect x="12" y="3" width="1.02" height="1.02"/><rect x="12" y="4" width="1.02" height="1.02"/><rect x="12" y="5" width="1.02" height="1.02"/><rect x="13" y="6" width="1.02" height="1.02"/><rect x="14" y="6" width="1.02" height="1.02"/><rect x="15" y="6" width="1.02" height="1.02"/><rect x="16" y="6" width="1.02" height="1.02"/><rect x="19" y="2" width="1.02" height="1.02"/><rect x="20" y="2" width="1.02" height="1.02"/><rect x="21" y="2" width="1.02" height="1.02"/><rect x="18" y="3" width="1.02" height="1.02"/><rect x="22" y="3" width="1.02" height="1.02"/><rect x="18" y="4" width="1.02" height="1.02"/><rect x="19" y="4" width="1.02" height="1.02"/><rect x="20" y="4" width="1.02" height="1.02"/><rect x="21" y="4" width="1.02" height="1.02"/><rect x="22" y="4" width="1.02" height="1.02"/><rect x="18" y="5" width="1.02" height="1.02"/><rect x="19" y="6" width="1.02" height="1.02"/><rect x="20" y="6" width="1.02" height="1.02"/><rect x="21" y="6" width="1.02" height="1.02"/><rect x="22" y="6" width="1.02" height="1.02"/><rect x="24" y="2" width="1.02" height="1.02"/><rect x="25" y="2" width="1.02" height="1.02"/><rect x="26" y="2" width="1.02" height="1.02"/><rect x="27" y="2" width="1.02" height="1.02"/><rect x="24" y="3" width="1.02" height="1.02"/><rect x="28" y="3" width="1.02" height="1.02"/><rect x="24" y="4" width="1.02" height="1.02"/><rect x="28" y="4" width="1.02" height="1.02"/><rect x="24" y="5" width="1.02" height="1.02"/><rect x="28" y="5" width="1.02" height="1.02"/><rect x="24" y="6" width="1.02" height="1.02"/><rect x="28" y="6" width="1.02" height="1.02"/><rect x="31" y="0" width="1.02" height="1.02"/><rect x="31" y="1" width="1.02" height="1.02"/><rect x="30" y="2" width="1.02" height="1.02"/><rect x="31" y="2" width="1.02" height="1.02"/><rect x="32" y="2" width="1.02" height="1.02"/><rect x="33" y="2" width="1.02" height="1.02"/><rect x="31" y="3" width="1.02" height="1.02"/><rect x="31" y="4" width="1.02" height="1.02"/><rect x="31" y="5" width="1.02" height="1.02"/><rect x="32" y="6" width="1.02" height="1.02"/><rect x="33" y="6" width="1.02" height="1.02"/><rect x="39" y="2" width="1.02" height="1.02"/><rect x="43" y="2" width="1.02" height="1.02"/><rect x="39" y="3" width="1.02" height="1.02"/><rect x="43" y="3" width="1.02" height="1.02"/><rect x="39" y="4" width="1.02" height="1.02"/><rect x="41" y="4" width="1.02" height="1.02"/><rect x="43" y="4" width="1.02" height="1.02"/><rect x="39" y="5" width="1.02" height="1.02"/><rect x="41" y="5" width="1.02" height="1.02"/><rect x="43" y="5" width="1.02" height="1.02"/><rect x="40" y="6" width="1.02" height="1.02"/><rect x="42" y="6" width="1.02" height="1.02"/><rect x="51" y="2" width="1.02" height="1.02"/><rect x="52" y="2" width="1.02" height="1.02"/><rect x="53" y="2" width="1.02" height="1.02"/><rect x="54" y="2" width="1.02" height="1.02"/><rect x="51" y="3" width="1.02" height="1.02"/><rect x="52" y="3" width="1.02" height="1.02"/><rect x="55" y="3" width="1.02" height="1.02"/><rect x="51" y="4" width="1.02" height="1.02"/><rect x="51" y="5" width="1.02" height="1.02"/><rect x="51" y="6" width="1.02" height="1.02"/><rect x="57" y="0" width="1.02" height="1.02"/><rect x="57" y="1" width="1.02" height="1.02"/><rect x="57" y="2" width="1.02" height="1.02"/><rect x="60" y="2" width="1.02" height="1.02"/><rect x="57" y="3" width="1.02" height="1.02"/><rect x="59" y="3" width="1.02" height="1.02"/><rect x="57" y="4" width="1.02" height="1.02"/><rect x="58" y="4" width="1.02" height="1.02"/><rect x="57" y="5" width="1.02" height="1.02"/><rect x="59" y="5" width="1.02" height="1.02"/><rect x="57" y="6" width="1.02" height="1.02"/><rect x="60" y="6" width="1.02" height="1.02"/><rect x="64" y="2" width="1.02" height="1.02"/><rect x="65" y="2" width="1.02" height="1.02"/><rect x="66" y="2" width="1.02" height="1.02"/><rect x="67" y="2" width="1.02" height="1.02"/><rect x="63" y="3" width="1.02" height="1.02"/><rect x="64" y="4" width="1.02" height="1.02"/><rect x="65" y="4" width="1.02" height="1.02"/><rect x="66" y="4" width="1.02" height="1.02"/><rect x="67" y="5" width="1.02" height="1.02"/><rect x="63" y="6" width="1.02" height="1.02"/><rect x="64" y="6" width="1.02" height="1.02"/><rect x="65" y="6" width="1.02" height="1.02"/><rect x="66" y="6" width="1.02" height="1.02"/></g><circle cx="47.5" cy="4.5" r="2.6"/></svg>
+  <form>
+    <input type="password" placeholder="password" aria-label="Password" autocomplete="off">
+    <button type="submit">enter</button>
+  </form>
+  <p class="err" aria-live="polite"></p>
+</div>
+
+<header>
+  <h1><button class="hello-btn" aria-expanded="false" aria-controls="hello"><svg class="title" viewBox="0 0 68 7" role="img" aria-label="recent works"><g shape-rendering="crispEdges"><rect x="0" y="2" width="1.02" height="1.02"/><rect x="1" y="2" width="1.02" height="1.02"/><rect x="2" y="2" width="1.02" height="1.02"/><rect x="3" y="2" width="1.02" height="1.02"/><rect x="0" y="3" width="1.02" height="1.02"/><rect x="1" y="3" width="1.02" height="1.02"/><rect x="4" y="3" width="1.02" height="1.02"/><rect x="0" y="4" width="1.02" height="1.02"/><rect x="0" y="5" width="1.02" height="1.02"/><rect x="0" y="6" width="1.02" height="1.02"/><rect x="7" y="2" width="1.02" height="1.02"/><rect x="8" y="2" width="1.02" height="1.02"/><rect x="9" y="2" width="1.02" height="1.02"/><rect x="6" y="3" width="1.02" height="1.02"/><rect x="10" y="3" width="1.02" height="1.02"/><rect x="6" y="4" width="1.02" height="1.02"/><rect x="7" y="4" width="1.02" height="1.02"/><rect x="8" y="4" width="1.02" height="1.02"/><rect x="9" y="4" width="1.02" height="1.02"/><rect x="10" y="4" width="1.02" height="1.02"/><rect x="6" y="5" width="1.02" height="1.02"/><rect x="7" y="6" width="1.02" height="1.02"/><rect x="8" y="6" width="1.02" height="1.02"/><rect x="9" y="6" width="1.02" height="1.02"/><rect x="10" y="6" width="1.02" height="1.02"/><rect x="13" y="2" width="1.02" height="1.02"/><rect x="14" y="2" width="1.02" height="1.02"/><rect x="15" y="2" width="1.02" height="1.02"/><rect x="16" y="2" width="1.02" height="1.02"/><rect x="12" y="3" width="1.02" height="1.02"/><rect x="12" y="4" width="1.02" height="1.02"/><rect x="12" y="5" width="1.02" height="1.02"/><rect x="13" y="6" width="1.02" height="1.02"/><rect x="14" y="6" width="1.02" height="1.02"/><rect x="15" y="6" width="1.02" height="1.02"/><rect x="16" y="6" width="1.02" height="1.02"/><rect x="19" y="2" width="1.02" height="1.02"/><rect x="20" y="2" width="1.02" height="1.02"/><rect x="21" y="2" width="1.02" height="1.02"/><rect x="18" y="3" width="1.02" height="1.02"/><rect x="22" y="3" width="1.02" height="1.02"/><rect x="18" y="4" width="1.02" height="1.02"/><rect x="19" y="4" width="1.02" height="1.02"/><rect x="20" y="4" width="1.02" height="1.02"/><rect x="21" y="4" width="1.02" height="1.02"/><rect x="22" y="4" width="1.02" height="1.02"/><rect x="18" y="5" width="1.02" height="1.02"/><rect x="19" y="6" width="1.02" height="1.02"/><rect x="20" y="6" width="1.02" height="1.02"/><rect x="21" y="6" width="1.02" height="1.02"/><rect x="22" y="6" width="1.02" height="1.02"/><rect x="24" y="2" width="1.02" height="1.02"/><rect x="25" y="2" width="1.02" height="1.02"/><rect x="26" y="2" width="1.02" height="1.02"/><rect x="27" y="2" width="1.02" height="1.02"/><rect x="24" y="3" width="1.02" height="1.02"/><rect x="28" y="3" width="1.02" height="1.02"/><rect x="24" y="4" width="1.02" height="1.02"/><rect x="28" y="4" width="1.02" height="1.02"/><rect x="24" y="5" width="1.02" height="1.02"/><rect x="28" y="5" width="1.02" height="1.02"/><rect x="24" y="6" width="1.02" height="1.02"/><rect x="28" y="6" width="1.02" height="1.02"/><rect x="31" y="0" width="1.02" height="1.02"/><rect x="31" y="1" width="1.02" height="1.02"/><rect x="30" y="2" width="1.02" height="1.02"/><rect x="31" y="2" width="1.02" height="1.02"/><rect x="32" y="2" width="1.02" height="1.02"/><rect x="33" y="2" width="1.02" height="1.02"/><rect x="31" y="3" width="1.02" height="1.02"/><rect x="31" y="4" width="1.02" height="1.02"/><rect x="31" y="5" width="1.02" height="1.02"/><rect x="32" y="6" width="1.02" height="1.02"/><rect x="33" y="6" width="1.02" height="1.02"/><rect x="39" y="2" width="1.02" height="1.02"/><rect x="43" y="2" width="1.02" height="1.02"/><rect x="39" y="3" width="1.02" height="1.02"/><rect x="43" y="3" width="1.02" height="1.02"/><rect x="39" y="4" width="1.02" height="1.02"/><rect x="41" y="4" width="1.02" height="1.02"/><rect x="43" y="4" width="1.02" height="1.02"/><rect x="39" y="5" width="1.02" height="1.02"/><rect x="41" y="5" width="1.02" height="1.02"/><rect x="43" y="5" width="1.02" height="1.02"/><rect x="40" y="6" width="1.02" height="1.02"/><rect x="42" y="6" width="1.02" height="1.02"/><rect x="51" y="2" width="1.02" height="1.02"/><rect x="52" y="2" width="1.02" height="1.02"/><rect x="53" y="2" width="1.02" height="1.02"/><rect x="54" y="2" width="1.02" height="1.02"/><rect x="51" y="3" width="1.02" height="1.02"/><rect x="52" y="3" width="1.02" height="1.02"/><rect x="55" y="3" width="1.02" height="1.02"/><rect x="51" y="4" width="1.02" height="1.02"/><rect x="51" y="5" width="1.02" height="1.02"/><rect x="51" y="6" width="1.02" height="1.02"/><rect x="57" y="0" width="1.02" height="1.02"/><rect x="57" y="1" width="1.02" height="1.02"/><rect x="57" y="2" width="1.02" height="1.02"/><rect x="60" y="2" width="1.02" height="1.02"/><rect x="57" y="3" width="1.02" height="1.02"/><rect x="59" y="3" width="1.02" height="1.02"/><rect x="57" y="4" width="1.02" height="1.02"/><rect x="58" y="4" width="1.02" height="1.02"/><rect x="57" y="5" width="1.02" height="1.02"/><rect x="59" y="5" width="1.02" height="1.02"/><rect x="57" y="6" width="1.02" height="1.02"/><rect x="60" y="6" width="1.02" height="1.02"/><rect x="64" y="2" width="1.02" height="1.02"/><rect x="65" y="2" width="1.02" height="1.02"/><rect x="66" y="2" width="1.02" height="1.02"/><rect x="67" y="2" width="1.02" height="1.02"/><rect x="63" y="3" width="1.02" height="1.02"/><rect x="64" y="4" width="1.02" height="1.02"/><rect x="65" y="4" width="1.02" height="1.02"/><rect x="66" y="4" width="1.02" height="1.02"/><rect x="67" y="5" width="1.02" height="1.02"/><rect x="63" y="6" width="1.02" height="1.02"/><rect x="64" y="6" width="1.02" height="1.02"/><rect x="65" y="6" width="1.02" height="1.02"/><rect x="66" y="6" width="1.02" height="1.02"/></g><circle cx="47.5" cy="4.5" r="2.6"/></svg></button></h1>
+  <div class="hello" id="hello" role="status">Hi hi hi. Here are 3 projects completed within the last 90 days.<br>For more information about me and my work, visit <a href="https://aelf.zone" target="_blank" rel="noopener">aelf.zone</a>.</div>
+</header>
+
+<main class="stage">
+  <svg class="word w-web" aria-hidden="true"><text>Web</text></svg>
+  <svg class="word w-print" aria-hidden="true"><text>Print</text></svg>
+  <svg class="word w-textile" aria-hidden="true"><text>Textile</text></svg>
+  <button class="num n1" data-project="ddg" aria-label="I — Web: Doctor Death Grip website"><i></i></button>
+  <button class="num n2" data-project="impromptus" aria-label="II — Print: Aelfie Impromptus score"><i></i><i></i></button>
+  <button class="num n3" data-project="mesh" aria-label="III — Textile: Mesh Pattern"><i></i><i></i><i></i></button>
+</main>
+
+<!-- Project pages. Edit the <p> copy and the .kind lines to say exactly what you did. -->
+
+<section class="project" id="ddg" aria-label="Doctor Death Grip website">
+  <div class="inner">
+    <h2>Doctor Death Grip</h2>
+    <div class="kind">Website · Design &amp; build</div>
+    <p>A rental site for the comedy <em>Doctor Death Grip</em>, built from the film's poster art. Viewers rent the film for $3.99 through Stripe and get a private watch link by email. I am particularly proud of the cursor.</p>
+    <div class="gallery">
+      <video class="wide" src="assets/ddg.mp4" poster="assets/ddg-poster.jpg" controls playsinline></video>
+    </div>
+  </div>
+</section>
+
+<section class="project" id="impromptus" aria-label="Aelfie Impromptus score">
+  <div class="inner">
+    <h2>Aelfie Impromptus</h2>
+    <div class="kind">Music score · Design &amp; production</div>
+    <p>Composer Gavin Gamboa fell in love with me and wrote a collection of <a class="ext" href="https://www.youtube.com/watch?v=1K5rJeTuwXY&amp;list=RD1K5rJeTuwXY&amp;start_radio=1" target="_blank" rel="noopener">five works</a> for solo piano. In designing the accompanying score, I took the impromptu as a visual as well as musical framework, translating its qualities of spontaneity, intuition and immediacy into a graphic language.</p>
+    <div class="gallery">
+      <video class="wide" src="assets/imp-flip.mp4" poster="assets/imp-flip-poster.jpg" muted autoplay loop playsinline style="max-width:420px;justify-self:center;background:var(--ink)" aria-label="Flipping through the printed score"></video>
+      <img src="assets/imp-cover.jpg" alt="Aelfie Impromptus title page">
+      <img src="assets/imp-page.jpg" alt="A page of the Impromptus score">
+      <img src="assets/imp-score-iv.jpg" alt="Opening page of Impromptu IV">
+      <img src="assets/imp-score-page.jpg" alt="A page of music from the Impromptus score">
+    </div>
+  </div>
+</section>
+
+<section class="project" id="mesh" aria-label="Mesh Pattern">
+  <div class="inner">
+    <h2>Mesh Pattern</h2>
+    <div class="kind">Apparel · Repeat</div>
+    <p>Surface pattern design for mesh printed shirts.</p>
+    <div class="gallery">
+      <img class="wide" src="assets/mesh-1.jpg" alt="Mesh shirt">
+      <img class="wide" src="assets/mesh-2.jpg" alt="Mesh shirt print">
+      <div class="wide trio">
+        <img src="assets/mesh-worn-back.jpg" alt="Mesh shirt worn, from the back">
+        <img src="assets/mesh-worn-front.jpg" alt="Brown and green mesh shirt worn">
+        <img src="assets/mesh-worn-mirror.jpg" alt="Dark mesh shirt worn, mirror selfie">
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<div class="zoom" aria-hidden="true"><img alt=""></div>
+
+<script>
+  // password screen: remembers the visitor on this browser once they get it right
+  (() => {
+    const gate = document.querySelector('.gate'), input = gate.querySelector('input'), err = gate.querySelector('.err');
+    if (document.documentElement.classList.contains('locked')) input.focus();
+    gate.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.value.trim().toLowerCase()));
+      const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hex === '0582375971846ff3725a668c236c84106a6d5d54a2910de9ecc237ce07fe99af') { localStorage.setItem('rw-ok', '1'); document.documentElement.classList.remove('locked'); }
+      else { err.textContent = 'wrong password'; input.select(); }
+    });
+  })();
+
+  // project windows: several can be open at once; drag to move, pull the corner to resize
+  let z = 20, stack = [];
+  const lit = () => {
+    const top = stack[stack.length - 1];
+    document.querySelectorAll('.project').forEach(w => w.classList.toggle('top', w === top));
+    if (top) { document.body.dataset.open = top.id; history.replaceState(null, '', '#' + top.id); }
+    else { delete document.body.dataset.open; history.replaceState(null, '', location.pathname); }
+  };
+  const raise = win => { win.style.zIndex = ++z; stack = stack.filter(w => w !== win).concat(win); lit(); };
+
+  function open(id) {
+    const win = document.getElementById(id);
+    if (!win.classList.contains('open')) {
+      win.classList.add('open');
+      win.querySelector('.inner').scrollTop = 0;
+      // open above the numerals so they stay clickable; cascade so windows don't sit exactly on top of each other
+      const n = stack.length;
+      win.style.left = Math.max(8, (innerWidth - win.offsetWidth) / 2 + n * 40) + 'px';
+      win.style.top = Math.max(8, innerHeight * 0.09 + n * 18) + 'px';
+    }
+    raise(win);
+  }
+
+  function close(win) {
+    win.querySelectorAll('video[controls]').forEach(v => v.pause());
+    win.classList.remove('open');
+    win.style.width = win.style.height = '';
+    stack = stack.filter(w => w !== win);
+    lit();
+  }
+
+  document.querySelectorAll('.project').forEach(win => {
+    const x = document.createElement('button');
+    x.className = 'close'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', () => close(win));
+    win.append(x);
+
+    let sx, sy, ox, oy;
+    win.addEventListener('pointerdown', e => {
+      raise(win);
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('video, a, button')) return;
+      const r = win.getBoundingClientRect();
+      if (e.clientX > r.right - 22 && e.clientY > r.bottom - 22) return; // resize corner
+      const inner = win.querySelector('.inner');
+      if (e.target === inner && e.offsetX > inner.clientWidth) return; // scrollbar
+      ox = r.left; oy = r.top; sx = e.clientX; sy = e.clientY; win.moved = false; win.pressed = e.pointerId;
+    });
+    win.addEventListener('pointermove', e => {
+      if (win.pressed == null) return;
+      // only start dragging after a real movement, so plain clicks (e.g. on images) still reach their target
+      if (!win.moved) {
+        if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) <= 4) return;
+        win.moved = true;
+        win.setPointerCapture(win.pressed);
+        win.classList.add('dragging');
+      }
+      const x = Math.min(Math.max(ox + e.clientX - sx, 60 - win.offsetWidth), innerWidth - 60);
+      const y = Math.min(Math.max(oy + e.clientY - sy, 0), innerHeight - 40);
+      win.style.left = x + 'px'; win.style.top = y + 'px';
+    });
+    const stop = () => { win.pressed = null; win.classList.remove('dragging'); };
+    win.addEventListener('pointerup', stop);
+    win.addEventListener('pointercancel', stop);
+  });
+
+  // clicking a bar leaves its script word on the page for good; the latest one layers on top
+  const wordFor = { ddg: '.w-web', impromptus: '.w-print', mesh: '.w-textile' };
+  const stage = document.querySelector('.stage'), firstNum = stage.querySelector('.num');
+  document.querySelectorAll('.num').forEach(t => t.addEventListener('click', () => {
+    const w = document.querySelector(wordFor[t.dataset.project]);
+    w.classList.add('kept');
+    stage.insertBefore(w, firstNum);
+    open(t.dataset.project);
+  }));
+  // "recent works": hover shows the welcome note, click keeps it open
+  const helloBtn = document.querySelector('.hello-btn'), hello = document.querySelector('.hello');
+  helloBtn.addEventListener('click', () => {
+    const on = hello.classList.toggle('pinned');
+    helloBtn.setAttribute('aria-expanded', on);
+  });
+
+  // click an image to see it full size; click anywhere or press Escape to put it back
+  const zoom = document.querySelector('.zoom'), zoomImg = zoom.querySelector('img');
+  document.querySelectorAll('.project .gallery img').forEach(img => img.addEventListener('click', () => {
+    const win = img.closest('.project');
+    if (win.moved) return; // that was a drag, not a click
+    zoomImg.src = img.src; zoomImg.alt = img.alt;
+    zoom.style.setProperty('--c', getComputedStyle(win).getPropertyValue('--c'));
+    zoom.classList.add('open');
+  }));
+  const unzoom = () => zoom.classList.remove('open');
+  zoom.addEventListener('click', unzoom);
+
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (zoom.classList.contains('open')) unzoom();
+    else if (hello.classList.contains('pinned')) helloBtn.click();
+    else if (stack.length) close(stack[stack.length - 1]);
+  });
+
+  // size each script word so its ink fills the whole window
+  const ctx = document.createElement('canvas').getContext('2d');
+  function fitWords() {
+    const W = innerWidth, H = innerHeight;
+    document.querySelectorAll('.word text').forEach(t => {
+      ctx.font = '100px "Pinyon Script"';
+      const m = ctx.measureText(t.textContent);
+      const L = m.actualBoundingBoxLeft, R = m.actualBoundingBoxRight, A = m.actualBoundingBoxAscent, D = m.actualBoundingBoxDescent;
+      const k = Math.min(W * 0.98 / (L + R), H * 0.96 / (A + D));
+      t.setAttribute('font-size', 100 * k);
+      t.setAttribute('x', W / 2 - (R - L) * k / 2);
+      t.setAttribute('y', H / 2 + (A - D) * k / 2);
+    });
+  }
+  document.fonts.load('100px "Pinyon Script"').then(fitWords, fitWords);
+  addEventListener('resize', fitWords);
+
+  const start = location.hash.slice(1);
+  if (start && document.getElementById(start)?.classList.contains('project')) open(start);
+</script>
+</body>
+</html>
